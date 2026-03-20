@@ -1,0 +1,507 @@
+local stealCooldown = 0.2
+local HOLD_DURATION = 0.5
+local USE_TELEPORT = false
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- GUI Variables
+local guiEnabled = true
+local autoStealEnabled = true
+local isMinimized = false
+local screenGui
+local mainFrame
+local miniCircle
+local toggleBtn
+local statusText
+local pulseIntensity = 0
+local pulseDirection = 1
+
+-- Create GUI
+local function createGUI()
+    -- Create ScreenGui
+    screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "BITHLOL_NeonGUI"
+    screenGui.ResetOnSpawn = false
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    
+    -- ===== MAIN FRAME =====
+    mainFrame = Instance.new("Frame")
+    mainFrame.Name = "MainFrame"
+    mainFrame.Size = UDim2.new(0, 240, 0, 160)
+    mainFrame.Position = UDim2.new(0, 50, 0, 150)
+    mainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    mainFrame.BackgroundTransparency = 0.1
+    mainFrame.Active = true
+    mainFrame.Draggable = true
+    mainFrame.Selectable = true
+    mainFrame.ClipsDescendants = true
+    mainFrame.Visible = true
+    mainFrame.Parent = screenGui
+    
+    -- Main Frame Corner
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = mainFrame
+    
+    -- Neon Border (outer)
+    local neonBorder = Instance.new("Frame")
+    neonBorder.Name = "NeonBorder"
+    neonBorder.Size = UDim2.new(1, 8, 1, 8)
+    neonBorder.Position = UDim2.new(0, -4, 0, -4)
+    neonBorder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    neonBorder.BackgroundTransparency = 0.7
+    neonBorder.BorderSizePixel = 0
+    neonBorder.Parent = mainFrame
+    
+    local borderCorner = Instance.new("UICorner")
+    borderCorner.CornerRadius = UDim.new(0, 16)
+    borderCorner.Parent = neonBorder
+    
+    -- Inner Glow
+    local innerGlow = Instance.new("Frame")
+    innerGlow.Name = "InnerGlow"
+    innerGlow.Size = UDim2.new(1, -4, 1, -4)
+    innerGlow.Position = UDim2.new(0, 2, 0, 2)
+    innerGlow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    innerGlow.BackgroundTransparency = 0.9
+    innerGlow.BorderSizePixel = 0
+    innerGlow.Parent = neonBorder
+    
+    local innerGlowCorner = Instance.new("UICorner")
+    innerGlowCorner.CornerRadius = UDim.new(0, 14)
+    innerGlowCorner.Parent = innerGlow
+    
+    -- Pulsing Stroke
+    local pulseStroke = Instance.new("UIStroke")
+    pulseStroke.Thickness = 2.5
+    pulseStroke.Color = Color3.fromRGB(255, 255, 255)
+    pulseStroke.Transparency = 0.4
+    pulseStroke.Parent = mainFrame
+    
+    -- Title Bar
+    local titleBar = Instance.new("Frame")
+    titleBar.Name = "TitleBar"
+    titleBar.Size = UDim2.new(1, 0, 0, 40)
+    titleBar.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    titleBar.BackgroundTransparency = 0.2
+    titleBar.Parent = mainFrame
+    
+    local titleCorner = Instance.new("UICorner")
+    titleCorner.CornerRadius = UDim.new(0, 12)
+    titleCorner.Parent = titleBar
+    
+    -- Title Text
+    local titleText = Instance.new("TextLabel")
+    titleText.Name = "TitleText"
+    titleText.Size = UDim2.new(1, -70, 1, 0)
+    titleText.Position = UDim2.new(0, 15, 0, 0)
+    titleText.BackgroundTransparency = 1
+    titleText.Text = "BITH.LOL"
+    titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleText.TextXAlignment = Enum.TextXAlignment.Left
+    titleText.Font = Enum.Font.GothamBold
+    titleText.TextSize = 18
+    titleText.TextStrokeTransparency = 0.3
+    titleText.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
+    titleText.Parent = titleBar
+    
+    -- Minimize Button (Square)
+    local minimizeBtn = Instance.new("TextButton")
+    minimizeBtn.Name = "MinimizeBtn"
+    minimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+    minimizeBtn.Position = UDim2.new(1, -70, 0, 5)
+    minimizeBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    minimizeBtn.Text = "◱"
+    minimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    minimizeBtn.TextScaled = true
+    minimizeBtn.Font = Enum.Font.GothamBold
+    minimizeBtn.Parent = titleBar
+    
+    local minCorner = Instance.new("UICorner")
+    minCorner.CornerRadius = UDim.new(0, 6)
+    minCorner.Parent = minimizeBtn
+    
+    local minStroke = Instance.new("UIStroke")
+    minStroke.Thickness = 1.5
+    minStroke.Color = Color3.fromRGB(255, 255, 255)
+    minStroke.Transparency = 0.6
+    minStroke.Parent = minimizeBtn
+    
+    -- Close Button
+    local closeBtn = Instance.new("TextButton")
+    closeBtn.Name = "CloseBtn"
+    closeBtn.Size = UDim2.new(0, 30, 0, 30)
+    closeBtn.Position = UDim2.new(1, -35, 0, 5)
+    closeBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    closeBtn.Text = "✕"
+    closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    closeBtn.TextScaled = true
+    closeBtn.Font = Enum.Font.GothamBold
+    closeBtn.Parent = titleBar
+    
+    local closeCorner = Instance.new("UICorner")
+    closeCorner.CornerRadius = UDim.new(0, 6)
+    closeCorner.Parent = closeBtn
+    
+    local closeStroke = Instance.new("UIStroke")
+    closeStroke.Thickness = 1.5
+    closeStroke.Color = Color3.fromRGB(255, 255, 255)
+    closeStroke.Transparency = 0.6
+    closeStroke.Parent = closeBtn
+    
+    -- Content Frame
+    local contentFrame = Instance.new("Frame")
+    contentFrame.Name = "ContentFrame"
+    contentFrame.Size = UDim2.new(1, -30, 1, -55)
+    contentFrame.Position = UDim2.new(0, 15, 0, 45)
+    contentFrame.BackgroundTransparency = 1
+    contentFrame.Parent = mainFrame
+    
+    -- Status Label
+    statusText = Instance.new("TextLabel")
+    statusText.Name = "StatusText"
+    statusText.Size = UDim2.new(1, 0, 0, 25)
+    statusText.BackgroundTransparency = 1
+    statusText.Text = "STATUS: RUNNING"
+    statusText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    statusText.TextXAlignment = Enum.TextXAlignment.Left
+    statusText.Font = Enum.Font.GothamBold
+    statusText.TextSize = 13
+    statusText.TextStrokeTransparency = 0.5
+    statusText.Parent = contentFrame
+    
+    -- Toggle Button (Pulsing)
+    toggleBtn = Instance.new("TextButton")
+    toggleBtn.Name = "ToggleBtn"
+    toggleBtn.Size = UDim2.new(1, 0, 0, 40)
+    toggleBtn.Position = UDim2.new(0, 0, 0, 30)
+    toggleBtn.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    toggleBtn.Text = "ENABLE"
+    toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    toggleBtn.Font = Enum.Font.GothamBold
+    toggleBtn.TextSize = 16
+    toggleBtn.TextStrokeTransparency = 0.4
+    toggleBtn.Parent = contentFrame
+    
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.CornerRadius = UDim.new(0, 8)
+    toggleCorner.Parent = toggleBtn
+    
+    -- Toggle Button Neon Border
+    local toggleNeon = Instance.new("UIStroke")
+    toggleNeon.Name = "ToggleNeon"
+    toggleNeon.Thickness = 2
+    toggleNeon.Color = Color3.fromRGB(255, 255, 255)
+    toggleNeon.Transparency = 0.5
+    toggleNeon.Parent = toggleBtn
+    
+    -- Settings Display
+    local settingsFrame = Instance.new("Frame")
+    settingsFrame.Name = "SettingsFrame"
+    settingsFrame.Size = UDim2.new(1, 0, 0, 40)
+    settingsFrame.Position = UDim2.new(0, 0, 0, 80)
+    settingsFrame.BackgroundTransparency = 1
+    settingsFrame.Parent = contentFrame
+    
+    local holdLabel = Instance.new("TextLabel")
+    holdLabel.Size = UDim2.new(0.5, -5, 1, 0)
+    holdLabel.BackgroundTransparency = 1
+    holdLabel.Text = "HOLD: " .. HOLD_DURATION .. "s"
+    holdLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    holdLabel.TextXAlignment = Enum.TextXAlignment.Left
+    holdLabel.Font = Enum.Font.Gotham
+    holdLabel.TextSize = 11
+    holdLabel.TextStrokeTransparency = 0.7
+    holdLabel.Parent = settingsFrame
+    
+    local speedLabel = Instance.new("TextLabel")
+    speedLabel.Size = UDim2.new(0.5, -5, 1, 0)
+    speedLabel.Position = UDim2.new(0.5, 5, 0, 0)
+    speedLabel.BackgroundTransparency = 1
+    speedLabel.Text = "SPD: " .. stealCooldown .. "s"
+    speedLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+    speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+    speedLabel.Font = Enum.Font.Gotham
+    speedLabel.TextSize = 11
+    speedLabel.TextStrokeTransparency = 0.7
+    speedLabel.Parent = settingsFrame
+    
+    -- Credits
+    local creditsLabel = Instance.new("TextLabel")
+    creditsLabel.Name = "CreditsLabel"
+    creditsLabel.Size = UDim2.new(1, 0, 0, 20)
+    creditsLabel.Position = UDim2.new(0, 0, 1, -20)
+    creditsLabel.BackgroundTransparency = 1
+    creditsLabel.Text = "⚡ NEON EDITION ⚡"
+    creditsLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+    creditsLabel.TextXAlignment = Enum.TextXAlignment.Right
+    creditsLabel.Font = Enum.Font.GothamBold
+    creditsLabel.TextSize = 9
+    creditsLabel.TextTransparency = 0.4
+    creditsLabel.Parent = contentFrame
+    
+    -- ===== MINIMIZED CIRCLE =====
+    miniCircle = Instance.new("ImageButton")
+    miniCircle.Name = "MiniCircle"
+    miniCircle.Size = UDim2.new(0, 50, 0, 50)
+    miniCircle.Position = UDim2.new(0, 50, 0, 150)
+    miniCircle.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    miniCircle.BackgroundTransparency = 0.2
+    miniCircle.Visible = false
+    miniCircle.Parent = screenGui
+    
+    -- Circle Shape
+    local circleCorner = Instance.new("UICorner")
+    circleCorner.CornerRadius = UDim.new(1, 0)
+    circleCorner.Parent = miniCircle
+    
+    -- Circle Neon Border
+    local circleBorder = Instance.new("Frame")
+    circleBorder.Name = "CircleBorder"
+    circleBorder.Size = UDim2.new(1, 8, 1, 8)
+    circleBorder.Position = UDim2.new(0, -4, 0, -4)
+    circleBorder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    circleBorder.BackgroundTransparency = 0.6
+    circleBorder.BorderSizePixel = 0
+    circleBorder.Parent = miniCircle
+    
+    local circleBorderCorner = Instance.new("UICorner")
+    circleBorderCorner.CornerRadius = UDim.new(1, 0)
+    circleBorderCorner.Parent = circleBorder
+    
+    -- Circle Inner Glow
+    local circleInnerGlow = Instance.new("Frame")
+    circleInnerGlow.Name = "CircleInnerGlow"
+    circleInnerGlow.Size = UDim2.new(1, -4, 1, -4)
+    circleInnerGlow.Position = UDim2.new(0, 2, 0, 2)
+    circleInnerGlow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    circleInnerGlow.BackgroundTransparency = 0.8
+    circleInnerGlow.BorderSizePixel = 0
+    circleInnerGlow.Parent = circleBorder
+    
+    local circleInnerCorner = Instance.new("UICorner")
+    circleInnerCorner.CornerRadius = UDim.new(1, 0)
+    circleInnerCorner.Parent = circleInnerGlow
+    
+    -- Circle Text
+    local circleText = Instance.new("TextLabel")
+    circleText.Name = "CircleText"
+    circleText.Size = UDim2.new(1, 0, 1, 0)
+    circleText.BackgroundTransparency = 1
+    circleText.Text = "B"
+    circleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    circleText.Font = Enum.Font.GothamBold
+    circleText.TextSize = 24
+    circleText.TextStrokeTransparency = 0.3
+    circleText.Parent = miniCircle
+    
+    -- Circle Stroke
+    local circleStroke = Instance.new("UIStroke")
+    circleStroke.Thickness = 2
+    circleStroke.Color = Color3.fromRGB(255, 255, 255)
+    circleStroke.Transparency = 0.4
+    circleStroke.Parent = miniCircle
+    
+    -- ===== BUTTON FUNCTIONALITY =====
+    
+    -- Minimize button
+    minimizeBtn.MouseButton1Click:Connect(function()
+        isMinimized = true
+        mainFrame.Visible = false
+        miniCircle.Visible = true
+        
+        -- Animate circle pop
+        miniCircle.Size = UDim2.new(0, 40, 0, 40)
+        TweenService:Create(miniCircle, TweenInfo.new(0.2), {Size = UDim2.new(0, 50, 0, 50)}):Play()
+    end)
+    
+    -- Circle click to restore
+    miniCircle.MouseButton1Click:Connect(function()
+        isMinimized = false
+        miniCircle.Visible = false
+        mainFrame.Visible = true
+        
+        -- Animate frame pop
+        mainFrame.Size = UDim2.new(0, 220, 0, 140)
+        TweenService:Create(mainFrame, TweenInfo.new(0.2), {Size = UDim2.new(0, 240, 0, 160)}):Play()
+    end)
+    
+    -- Close button
+    closeBtn.MouseButton1Click:Connect(function()
+        screenGui:Destroy()
+        guiEnabled = false
+        autoStealEnabled = false
+    end)
+    
+    -- Toggle button
+    toggleBtn.MouseButton1Click:Connect(function()
+        autoStealEnabled = not autoStealEnabled
+        if autoStealEnabled then
+            toggleBtn.Text = "ENABLE"
+            statusText.Text = "STATUS: RUNNING"
+            toggleNeon.Color = Color3.fromRGB(255, 255, 255)
+            circleText.Text = "B"
+        else
+            toggleBtn.Text = "DISABLE"
+            statusText.Text = "STATUS: PAUSED"
+            toggleNeon.Color = Color3.fromRGB(150, 150, 150)
+            circleText.Text = "⏸"
+        end
+    end)
+    
+    -- Keyboard toggle
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if not gameProcessed and input.KeyCode == Enum.KeyCode.RightControl then
+            autoStealEnabled = not autoStealEnabled
+            if autoStealEnabled then
+                toggleBtn.Text = "ENABLE"
+                statusText.Text = "STATUS: RUNNING"
+                toggleNeon.Color = Color3.fromRGB(255, 255, 255)
+                circleText.Text = "B"
+            else
+                toggleBtn.Text = "DISABLE"
+                statusText.Text = "STATUS: PAUSED"
+                toggleNeon.Color = Color3.fromRGB(150, 150, 150)
+                circleText.Text = "⏸"
+            end
+        end
+    end)
+    
+    -- ===== ANIMATION LOOP =====
+    coroutine.wrap(function()
+        while guiEnabled and screenGui and screenGui.Parent do
+            -- Pulse animation for toggle button and circle
+            pulseIntensity = pulseIntensity + (0.02 * pulseDirection)
+            if pulseIntensity >= 1 then
+                pulseIntensity = 1
+                pulseDirection = -1
+            elseif pulseIntensity <= 0 then
+                pulseIntensity = 0
+                pulseDirection = 1
+            end
+            
+            -- Update pulse effects
+            if toggleBtn and toggleBtn.Parent then
+                -- Toggle button pulse
+                toggleNeon.Thickness = 1.5 + (pulseIntensity * 1.5)
+                toggleNeon.Transparency = 0.3 - (pulseIntensity * 0.2)
+                
+                -- Main frame pulse
+                pulseStroke.Thickness = 2 + (pulseIntensity * 1.5)
+                pulseStroke.Transparency = 0.3 - (pulseIntensity * 0.2)
+                
+                -- Circle pulse
+                if miniCircle and miniCircle.Visible then
+                    circleStroke.Thickness = 1.5 + (pulseIntensity * 1.5)
+                    circleStroke.Transparency = 0.3 - (pulseIntensity * 0.2)
+                    
+                    -- Circle border pulse
+                    if circleBorder then
+                        circleBorder.BackgroundTransparency = 0.5 - (pulseIntensity * 0.2)
+                    end
+                end
+                
+                -- Outer border pulse
+                if neonBorder then
+                    neonBorder.BackgroundTransparency = 0.6 - (pulseIntensity * 0.3)
+                end
+            end
+            
+            task.wait(0.05)
+        end
+    end)()
+end
+
+-- Character and HRP functions
+local function getCharacter()
+    return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+end
+
+local function getHRP()
+    local char = getCharacter()
+    return char:WaitForChild("HumanoidRootPart", 5)
+end
+
+local HRP = getHRP()
+local Humanoid = getCharacter():WaitForChild("Humanoid")
+
+LocalPlayer.CharacterAdded:Connect(function(newChar)
+    HRP = newChar:WaitForChild("HumanoidRootPart", 5)
+    Humanoid = newChar:WaitForChild("Humanoid")
+end)
+
+local function getPromptPart(prompt)
+    local parent = prompt.Parent
+    if parent:IsA("BasePart") then return parent end
+    if parent:IsA("Model") then
+        return parent.PrimaryPart or parent:FindFirstChildWhichIsA("BasePart")
+    end
+    if parent:IsA("Attachment") then return parent.Parent end
+    return parent:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function findNearestStealPrompt()
+    local nearestPrompt = nil
+    local minDist = math.huge
+    local plots = workspace:FindFirstChild("Plots")
+    if not plots then return nil end
+
+    for _, desc in pairs(plots:GetDescendants()) do
+        if desc:IsA("ProximityPrompt") and desc.Enabled and desc.ActionText == "Steal" then
+            local part = getPromptPart(desc)
+            if part and HRP then
+                local dist = (HRP.Position - part.Position).Magnitude
+                if dist < minDist then
+                    minDist = dist
+                    nearestPrompt = desc
+                end
+            end
+        end
+    end
+    return nearestPrompt
+end
+
+local function triggerPrompt(prompt)
+    if not prompt or not prompt:IsDescendantOf(workspace) then return end
+
+    prompt.MaxActivationDistance = 9e9
+    prompt.RequiresLineOfSight = false
+    prompt.ClickablePrompt = true
+
+    local usedFire = pcall(function()
+        fireproximityprompt(prompt, 9e9, HOLD_DURATION)
+    end)
+
+    if not usedFire then
+        pcall(function()
+            prompt:InputHoldBegin()
+            task.wait(HOLD_DURATION)
+            prompt:InputHoldEnd()
+        end)
+    end
+end
+
+-- Initialize GUI
+createGUI()
+
+-- Main loop
+while true do
+    if autoStealEnabled and guiEnabled and not isMinimized then
+        local prompt = findNearestStealPrompt()
+        if prompt then
+            triggerPrompt(prompt)
+        end
+    elseif autoStealEnabled and guiEnabled and isMinimized then
+        -- Still steal even when minimized
+        local prompt = findNearestStealPrompt()
+        if prompt then
+            triggerPrompt(prompt)
+        end
+    end
+    task.wait(stealCooldown)
+end
